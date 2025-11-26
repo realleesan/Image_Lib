@@ -1,0 +1,67 @@
+# =================================
+# THƯ VIỆN TRANH - .gitignore
+# =================================
+
+# Environment variables (QUAN TRỌNG!)
+.env
+.env.local
+.env.production
+.env.staging
+
+# Logs
+logs/
+*.log
+
+# Database
+*.sql
+*.db
+*.sqlite
+
+# Uploads và user files
+uploads/receipts/*
+!uploads/receipts/.gitkeep
+
+# System files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.bak
+*.cache
+*.pid
+
+# Config files với sensitive data
+config.local.php
+config.production.php
+
+# Vendor dependencies (nếu dùng Composer)
+/vendor/
+
+# Build files
+/build/
+/dist/
+
+# OS generated files
+Desktop.ini
+
+# =================================
+# NOTES:
+# =================================
+# 1. .env KHÔNG BAO GIỜ được commit
+# 2. Chỉ commit .env.example
+# 3. Logs chứa thông tin nhạy cảm
+# 4. Uploads có thể chứa data người dùng
+# ================================= 

@@ -1,0 +1,24 @@
+User-agent: *
+Allow: /
+
+# Chặn các thư mục nhạy cảm
+Disallow: /admin/
+Disallow: /includes/
+Disallow: /lib/
+Disallow: /uploads/receipts/
+Disallow: /logs/
+
+# Cho phép tìm kiếm assets
+Allow: /assets/
+
+# Không index các file backup hoặc temp
+Disallow: *.bak$
+Disallow: *.tmp$
+Disallow: *.log$
+Disallow: *.sql$
+
+# Sitemap
+Sitemap: https://thuvientranh.com/sitemap.xml
+
+# Thời gian delay giữa các request (giây)
+Crawl-delay: 1 

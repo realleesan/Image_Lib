@@ -1,0 +1,174 @@
+# ========================================
+# THU VIEN TRANH WEB - .htaccess
+# URL gọn đẹp + Bảo mật cơ bản
+# ========================================
+
+Options +FollowSymLinks -MultiViews
+RewriteEngine On
+RewriteBase /
+
+# ========================================
+# FORCE HTTPS - REDIRECT HTTP -> HTTPS
+# ========================================
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# ========================================
+# SITEMAP REWRITE
+# ========================================
+RewriteRule ^sitemap\.xml$ sitemap.xml.php [L]
+
+# ========================================
+# BẢO MẬT CƠ BẢN
+# ========================================
+
+<Files ".env">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<Files ".env.*">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<Files ~ "\.(htaccess|htpasswd|ini|log|sh|inc|bak|sql|gitignore|env)$">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<IfModule mod_alias.c>
+    RedirectMatch 403 ^/logs/
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options nosniff
+    Header set X-Frame-Options DENY
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+RewriteCond %{REQUEST_URI} ^/assets/
+RewriteRule ^assets/ - [L]
+
+RewriteRule ^lib/ - [F,L]
+
+RewriteCond %{REQUEST_URI} ^/admin/
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^admin/ - [L]
+
+RewriteCond %{REQUEST_URI} ^/uploads/
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^uploads/ - [L]
+
+# ========================================
+# URL GỌN ĐẸP - SEO FRIENDLY
+# ========================================
+
+RewriteRule ^$ index.php [L]
+RewriteRule ^tranh/([0-9]+)$ detail.php?id=$1 [L,QSA]
+RewriteRule ^danh-muc/([a-z0-9-]+)$ collections.php?slug=$1 [L,QSA]
+RewriteRule ^danh-muc/([a-z0-9-]+)/page-([0-9]+)$ collections.php?slug=$1&page=$2 [L,QSA]
+RewriteRule ^bo-suu-tap/([a-z0-9-]+)$ collections.php?slug=$1 [L,QSA]
+RewriteRule ^bo-suu-tap/([a-z0-9-]+)/page-([0-9]+)$ collections.php?slug=$1&page=$2 [L,QSA]
+RewriteRule ^san-pham-hot$ collections.php?state=hot [L,QSA]
+RewriteRule ^san-pham-hot/page-([0-9]+)$ collections.php?state=hot&page=$1 [L,QSA]
+RewriteRule ^san-pham-moi$ collections.php?state=new [L,QSA]
+RewriteRule ^san-pham-moi/page-([0-9]+)$ collections.php?state=new&page=$1 [L,QSA]
+# Redirect old URL format to new format
+RewriteRule ^tat-ca-san-pham\?slug=([a-z0-9-]+)$ /danh-muc/$1 [R=301,L]
+RewriteRule ^tat-ca-san-pham$ collections.php [L,QSA]
+RewriteRule ^tat-ca-san-pham/page-([0-9]+)$ collections.php?page=$1 [L,QSA]
+RewriteRule ^san-pham$ products.php [L,QSA]
+RewriteRule ^danh-muc$ category.php [L,QSA]
+RewriteRule ^danh-muc/page-([0-9]+)$ category.php?page=$1 [L,QSA]
+RewriteRule ^danh-muc-hot$ category-hot.php [L,QSA]
+RewriteRule ^danh-muc-hot/page-([0-9]+)$ category-hot.php?page=$1 [L,QSA]
+RewriteRule ^tim-kiem$ search.php [L,QSA]
+RewriteRule ^tim-kiem/([a-z0-9-]+)$ search.php?query=$1 [L,QSA]
+RewriteRule ^tim-kiem/([a-z0-9-]+)/page-([0-9]+)$ search.php?query=$1&page=$2 [L,QSA]
+RewriteRule ^tim-kiem-anh$ image-search.php [L,QSA]
+RewriteRule ^lien-he$ contact.php [L,QSA]
+RewriteRule ^thu-vien-anh$ gallery.php [L,QSA]
+RewriteRule ^video$ video.php [L,QSA]
+RewriteRule ^vat-lieu$ materials.php [L,QSA]
+RewriteRule ^vat-lieu/page-([0-9]+)$ materials.php?page=$1 [L,QSA]
+RewriteRule ^dang-nhap$ login.php [L]
+RewriteRule ^dang-ky$ register.php [L]
+RewriteRule ^dang-xuat$ logout.php [L]
+RewriteRule ^tai-khoan$ account.php [L]
+RewriteRule ^quen-mat-khau$ forgot-password.php [L]
+RewriteRule ^thanh-toan$ payment.php [L,QSA]
+RewriteRule ^gio-hang$ checkout.php [L,QSA]
+RewriteRule ^them-vao-gio$ add_to_cart.php [L,QSA]
+RewriteRule ^cap-nhat-gio$ update_cart.php [L,QSA]
+RewriteRule ^huy-don-hang$ cancel_order.php [L,QSA]
+RewriteRule ^xoa-don-hang-tam$ clear_temp_order.php [L,QSA]
+
+# ========================================
+# XỬ LÝ LỖI
+# ========================================
+
+ErrorDocument 404 /404.php
+ErrorDocument 500 /500.php
+# Force HTTPS
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Security Headers
+<IfModule mod_headers.c>
+    # Prevent clickjacking
+    Header always append X-Frame-Options SAMEORIGIN
+    
+    # Prevent MIME type sniffing
+    Header always set X-Content-Type-Options nosniff
+    
+    # Enable XSS protection
+    Header always set X-XSS-Protection "1; mode=block"
+    
+    # Referrer Policy
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    
+    # Content Security Policy
+    Header always set Content-Security-Policy "default-src 'self' https: data: 'unsafe-inline' 'unsafe-eval'; img-src 'self' https: data:; font-src 'self' https: data:;"
+    
+    # HSTS (HTTP Strict Transport Security)
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+</IfModule>
+
+# Prevent access to sensitive files
+<Files ".env">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<Files "*.log">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Enable compression
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE text/xml
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE application/xml
+    AddOutputFilterByType DEFLATE application/xhtml+xml
+    AddOutputFilterByType DEFLATE application/rss+xml
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE application/x-javascript
+</IfModule>
+
+# Cache static assets
+<IfModule mod_expires.c>
+    ExpiresActive on
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/jpg "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/gif "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+</IfModule>

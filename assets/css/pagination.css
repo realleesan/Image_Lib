@@ -1,0 +1,86 @@
+/* Pagination Styles - Thư Viện Tranh */
+.pagination-container {
+    text-align: center;
+    margin: 40px 0;
+}
+
+.pagination-list {
+    display: inline-flex;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    align-items: center;
+    gap: 5px;
+}
+
+.pagination-item {
+    display: inline-block;
+}
+
+.pagination-link {
+    display: inline-block;
+    padding: 10px 15px;
+    background-color: #ffffff;
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    color: #495057;
+    text-decoration: none;
+    font-weight: 500;
+    min-width: 40px;
+    text-align: center;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.pagination-link:hover {
+    background-color: #007bff;
+    border-color: #007bff;
+    color: #ffffff;
+    text-decoration: none;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,123,255,0.3);
+}
+
+.pagination-item.active .pagination-link {
+    background-color: #007bff;
+    border-color: #007bff;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.pagination-item.active .pagination-link:hover {
+    background-color: #0056b3;
+    border-color: #0056b3;
+}
+
+.pagination-ellipsis {
+    padding: 10px 5px;
+    color: #6c757d;
+    font-weight: 600;
+}
+
+/* Responsive pagination */
+@media (max-width: 768px) {
+    .pagination-list {
+        gap: 3px;
+    }
+    
+    .pagination-link {
+        padding: 8px 12px;
+        min-width: 35px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .pagination-list {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .pagination-link {
+        padding: 6px 10px;
+        min-width: 30px;
+        font-size: 13px;
+    }
+} 
