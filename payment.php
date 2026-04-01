@@ -536,9 +536,9 @@ require_once 'includes/header.php';
                          </div>
                          
                                                    <div class="contact-buttons">
-                              <a href="https://zalo.me/0934493670" target="_blank" class="btn-call-now btn-call-now-2 btn-call-now-3" onclick="confirmPayment()">
+                              <a href="https://zalo.me/0946525984" target="_blank" class="btn-call-now btn-call-now-2 btn-call-now-3" onclick="confirmPayment()">
                                   <i class="fa"><img src="https://bizweb.dktcdn.net/100/478/795/themes/902634/assets/zaloicon.png?1735524264839" alt="hotline" /></i>
-                                  <span>0934493670</span>
+                                  <span>0946525984</span>
                               </a>
                               <a href="https://www.messenger.com/t/103458725765147/?messaging_source=source%3Apages%3Amessage_shortlink&source_id=1441792&recurring_notification=0" target="_blank" class="btn-call-now btn-call-now-2" onclick="confirmPayment()">
                                   <i class="fa"><img src="https://bizweb.dktcdn.net/100/478/795/themes/902634/assets/mess-icon.png?1735524264839" alt="hotline" width="42"/></i>
@@ -561,7 +561,7 @@ require_once 'includes/header.php';
                   
                   <?php if ($is_logged_in): ?>
                       <div class="contact-buttons">
-                          <a href="https://zalo.me/0934493670" target="_blank" class="btn btn-success">
+                          <a href="https://zalo.me/0946525984" target="_blank" class="btn btn-success">
                               <i class="fa fa-phone"></i> Liên hệ Zalo
                           </a>
                           <a href="https://www.messenger.com/t/103458725765147/?messaging_source=source%3Apages%3Amessage_shortlink&source_id=1441792&recurring_notification=0" target="_blank" class="btn btn-primary">

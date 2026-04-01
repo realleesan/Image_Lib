@@ -67,7 +67,7 @@ function getAvailablePages() {
         '/tai-khoan' => 'Tài khoản',
         '/dang-nhap' => 'Đăng nhập',
         '/dang-ky' => 'Đăng ký',
-        'https://zalo.me/0934493670' => 'Đặt in (Zalo)',
+        'https://zalo.me/0946525984' => 'Đặt in (Zalo)',
         '/bo-suu-tap' => 'Bộ sưu tập'
     ];
     

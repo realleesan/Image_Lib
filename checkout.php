@@ -243,13 +243,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         if (!empty($print_order_ids) && !empty($file_order_ids)) {
             // Both types exist - redirect to Zalo for print orders
-            redirectTo("https://zalo.me/0934493670");
+            redirectTo("https://zalo.me/0946525984");
         } elseif (!empty($print_order_ids)) {
             // Only print orders - redirect based on contact method
             if ($contact_method === 'facebook') {
                 redirectTo("https://www.messenger.com/t/103458725765147/?messaging_source=source%3Apages%3Amessage_shortlink&source_id=1441792&recurring_notification=0");
             } else {
-                redirectTo("https://zalo.me/0934493670");
+                redirectTo("https://zalo.me/0946525984");
             }
                          } elseif (!empty($file_order_ids)) {
              // Only file orders - redirect to payment using JavaScript to preserve session
@@ -429,7 +429,7 @@ require_once 'includes/header.php';
                         
                         <div class="support-info">
                             <h4>Liên hệ hỗ trợ:</h4>
-                            <p><i class="fa fa-phone"></i> 0934493670</p>
+                            <p><i class="fa fa-phone"></i> 0946525984</p>
                             <p><i class="fa fa-envelope"></i> thuvientranh.com@gmail.com</p>
                             <p><i class="fa fa-clock-o"></i> 8:00 - 22:00 hàng ngày</p>
                         </div>

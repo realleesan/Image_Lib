@@ -123,7 +123,7 @@ endif;
 				</li>
 				
 				<li>
-					<i class="fa fa-mobile"> </i><span><a href="tel:0934493670">0934493670</a></span>
+					<i class="fa fa-mobile"> </i><span><a href="tel:0946525984">0946525984</a></span>
 				</li>
 				<li>
 					<i class="fa fa-envelope-o"> </i><span><a href="mailto:thuvientranh.com@gmail.com">thuvientranh.com@gmail.com</a></span>

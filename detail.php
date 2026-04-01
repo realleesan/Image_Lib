@@ -301,7 +301,7 @@ renderProductStructuredData($product);
 							<div class="col-md-4">
 								<button type="button" class="btn-call-now btn-call-now-2 btn-call-now-3" onclick="consultZalo()">
 									<i class="fa"><img src="https://bizweb.dktcdn.net/100/478/795/themes/902634/assets/zaloicon.png?1735524264839" alt="hotline" /></i>
-									<span>0934493670</span>
+									<span>0946525984</span>
 								</button>
 							</div>
 							<div class="col-md-4">
