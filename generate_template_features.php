@@ -36,6 +36,14 @@ function outputHeader($title) {
 if (php_sapi_name() !== 'cli') {
     echo "<!DOCTYPE html><html><head><title>Generate Template Features</title></head><body>";
     echo "<h1>🎯 Generate Template Features</h1>";
+    echo "<div style='background: #e7f3ff; border: 1px solid #b3d9ff; color: #004085; padding: 15px; margin: 20px 0; border-radius: 5px;'>";
+    echo "<h3>⚙️ Configuration:</h3>";
+    echo "<ul>";
+    echo "<li><strong>Batch Size:</strong> 500 products per batch (fixed)</li>";
+    echo "<li><strong>Auto-Continue:</strong> Automatically loads next batch after 2 seconds</li>";
+    echo "<li><strong>Smart Processing:</strong> Only processes products missing template features</li>";
+    echo "</ul>";
+    echo "</div>";
     echo "<div style='font-family: monospace; background: #f5f5f5; padding: 20px; margin: 20px 0;'>";
 }
 
@@ -61,42 +69,83 @@ try {
         exit;
     }
     
-    // Step 2: Get products needing template features
-    output("Step 2: Fetching products needing template features...");
+    // Step 2: Setup batch processing
+    output("Step 2: Setting up batch processing...");
     
+    // Get batch parameters - Fixed batch size to 500
+    $batchSize = 500; // Cố định 500 sản phẩm mỗi lần
+    $startId = isset($_GET['start_id']) ? max(1, (int)$_GET['start_id']) : 1;
+    
+    output("Batch size: {$batchSize} (fixed)");
+    output("Starting from ID: {$startId}");
+    
+    // Get current batch of products needing template features
     $stmt = $pdo->prepare("
         SELECT p.id, p.title, p.slug, p.image
         FROM products p 
         LEFT JOIN product_features pf ON p.id = pf.product_id
         WHERE p.image IS NOT NULL AND p.image != '' 
+        AND p.id >= " . (int)$startId . "
         AND (pf.template_features IS NULL OR pf.template_features = '')
         ORDER BY p.id ASC
+        LIMIT " . (int)$batchSize . "
     ");
     $stmt->execute();
-    $productsNeedingTemplate = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
-    $needsTemplate = count($productsNeedingTemplate);
-    output("Found {$needsTemplate} products needing template features");
+    $batchCount = count($products);
+    output("Found {$batchCount} products to process in this batch");
     
-    if ($needsTemplate === 0) {
-        output("✅ All products already have template features generated!");
+    if ($batchCount === 0) {
+        output("✅ No more products to process from ID {$startId}!");
+        
+        // Check if there are any remaining products
+        $checkStmt = $pdo->prepare("
+            SELECT COUNT(*) as total
+            FROM products p 
+            LEFT JOIN product_features pf ON p.id = pf.product_id
+            WHERE p.image IS NOT NULL AND p.image != '' 
+            AND (pf.template_features IS NULL OR pf.template_features = '')
+        ");
+        $checkStmt->execute();
+        $totalRemaining = $checkStmt->fetchColumn();
+        
+        if ($totalRemaining > 0) {
+            output("Still {$totalRemaining} products remaining. Try restarting from ID 1.");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='?start_id=1' style='background: #ffc107; color: black; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Restart from ID 1</a>";
+            }
+        } else {
+            output("🎉 ALL TEMPLATE PROCESSING COMPLETED!");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='/tim-kiem-anh' style='background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Test Template Matching</a>";
+            }
+        }
+        
         if (php_sapi_name() !== 'cli') {
-            echo "</div><p><a href='/tim-kiem-anh'>Test Template Matching</a></p></body></html>";
+            echo "</div></body></html>";
         }
         exit;
     }
     
-    // Step 3: Process products
-    outputHeader("PROCESSING TEMPLATE FEATURES");
+    // Step 3: Process current batch
+    outputHeader("PROCESSING CURRENT BATCH FOR TEMPLATE FEATURES");
     
-    $processedTemplate = 0;
+    $processed = 0;
     $errors = 0;
     $startTime = time();
+    $lastProcessedId = $startId;
     
-    foreach ($productsNeedingTemplate as $index => $product) {
+    foreach ($products as $index => $product) {
         $productId = $product['id'];
         $imagePath = $product['image'];
-        $title = $product['title'];
+        $title = substr($product['title'], 0, 50);
+        $lastProcessedId = $productId;
+        
+        // Progress indicator with batch info
+        $batchProgress = round(($index + 1) / $batchCount * 100, 1);
+        $overallProgress = $startId + $index;
+        output("Processing [{$batchProgress}% batch] Product ID: {$productId} (#{$overallProgress}) - {$title}");
         
         // Progress indicator
         $progress = round(($index + 1) / $needsTemplate * 100, 1);

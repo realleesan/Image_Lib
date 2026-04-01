@@ -39,48 +39,102 @@ function outputHeader($title) {
 if (php_sapi_name() !== 'cli') {
     echo "<!DOCTYPE html><html><head><title>Generate Product Hashes</title></head><body>";
     echo "<h1>Generate Image Hashes for Products</h1>";
+    echo "<div style='background: #e7f3ff; border: 1px solid #b3d9ff; color: #004085; padding: 15px; margin: 20px 0; border-radius: 5px;'>";
+    echo "<h3>⚙️ Configuration:</h3>";
+    echo "<ul>";
+    echo "<li><strong>Batch Size:</strong> 500 products per batch (fixed)</li>";
+    echo "<li><strong>Auto-Continue:</strong> Automatically loads next batch after 2 seconds</li>";
+    echo "<li><strong>Smart Processing:</strong> Only processes products without pHash</li>";
+    echo "</ul>";
+    echo "</div>";
     echo "<div style='font-family: monospace; background: #f5f5f5; padding: 20px; margin: 20px 0;'>";
 }
 
 outputHeader("PRODUCT IMAGE HASH GENERATOR");
 
 try {
-    // Step 1: Get all products with images
-    output("Step 1: Fetching all products with images...");
+    // Step 1: Setup batch processing
+    output("Step 1: Setting up batch processing...");
     
+    // Get batch parameters - Fixed batch size to 500
+    $batchSize = 500; // Cố định 500 sản phẩm mỗi lần
+    $startId = isset($_GET['start_id']) ? max(1, (int)$_GET['start_id']) : 1;
+    
+    output("Batch size: {$batchSize} (fixed)");
+    output("Starting from ID: {$startId}");
+    
+    // Get current batch of products needing hashes
     $stmt = $pdo->prepare("
-        SELECT id, title, slug, image 
-        FROM products 
-        WHERE image IS NOT NULL AND image != '' 
-        ORDER BY id ASC
+        SELECT p.id, p.title, p.slug, p.image 
+        FROM products p
+        WHERE p.image IS NOT NULL AND p.image != '' 
+        AND p.id >= " . (int)$startId . "
+        AND NOT EXISTS (
+            SELECT 1 FROM product_image_hashes ph 
+            WHERE ph.product_id = p.id AND ph.hash_type = 'phash'
+        )
+        ORDER BY p.id ASC
+        LIMIT " . (int)$batchSize . "
     ");
     $stmt->execute();
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
-    $totalProducts = count($products);
-    output("Found {$totalProducts} products with images");
+    $batchCount = count($products);
+    output("Found {$batchCount} products to process in this batch");
     
-    if ($totalProducts === 0) {
-        output("No products found with images. Exiting.", true);
+    if ($batchCount === 0) {
+        output("✅ No more products to process from ID {$startId}!");
+        
+        // Check if there are any remaining products
+        $checkStmt = $pdo->prepare("
+            SELECT COUNT(*) as total
+            FROM products p
+            WHERE p.image IS NOT NULL AND p.image != '' 
+            AND NOT EXISTS (
+                SELECT 1 FROM product_image_hashes ph 
+                WHERE ph.product_id = p.id AND ph.hash_type = 'phash'
+            )
+        ");
+        $checkStmt->execute();
+        $totalRemaining = $checkStmt->fetchColumn();
+        
+        if ($totalRemaining > 0) {
+            output("Still {$totalRemaining} products remaining. Try restarting from ID 1.");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='?start_id=1' style='background: #ffc107; color: black; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Restart from ID 1</a>";
+            }
+        } else {
+            output("🎉 ALL HASH PROCESSING COMPLETED!");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='/tim-kiem-anh' style='background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Test Hash Search</a>";
+            }
+        }
+        
+        if (php_sapi_name() !== 'cli') {
+            echo "</div></body></html>";
+        }
         exit;
     }
     
-    // Step 2: Process each product
-    outputHeader("PROCESSING PRODUCTS");
+    // Step 2: Process current batch
+    outputHeader("PROCESSING CURRENT BATCH");
     
     $processed = 0;
     $skipped = 0;
     $errors = 0;
     $startTime = time();
+    $lastProcessedId = $startId;
     
     foreach ($products as $index => $product) {
         $productId = $product['id'];
         $imagePath = $product['image'];
-        $title = $product['title'];
+        $title = substr($product['title'], 0, 50);
+        $lastProcessedId = $productId;
         
-        // Progress indicator
-        $progress = round(($index + 1) / $totalProducts * 100, 1);
-        output("Processing [{$progress}%] Product ID: {$productId} - {$title}");
+        // Progress indicator with batch info
+        $batchProgress = round(($index + 1) / $batchCount * 100, 1);
+        $overallProgress = $startId + $index;
+        output("Processing [{$batchProgress}% batch] Product ID: {$productId} (#{$overallProgress}) - {$title}");
         
         // Check if image file exists
         $fullImagePath = $imagePath;
@@ -176,21 +230,63 @@ try {
         }
     }
     
-    // Step 4: Summary
-    outputHeader("PROCESSING SUMMARY");
+    // Step 3: Batch Summary and Continue
+    outputHeader("BATCH SUMMARY");
     
     $endTime = time();
     $duration = $endTime - $startTime;
     
-    output("Total products found: {$totalProducts}");
-    output("Successfully processed: {$processed}");
-    output("Skipped (already existed): {$skipped}");
-    output("Errors: {$errors}");
-    output("Additional hashes generated: {$additionalProcessed}");
-    output("Total processing time: {$duration} seconds");
+    output("Batch processed: {$processed}");
+    output("Batch skipped: {$skipped}");
+    output("Batch errors: {$errors}");
+    output("Batch duration: {$duration} seconds");
+    output("Last processed ID: {$lastProcessedId}");
     
     if ($processed > 0) {
-        output("Average time per product: " . round($duration / $totalProducts, 2) . " seconds");
+        $avgTime = round($duration / $processed, 2);
+        output("Average time per product: {$avgTime} seconds");
+    }
+    
+    // Check remaining count AFTER processing
+    $checkStmt = $pdo->prepare("
+        SELECT COUNT(*) as total
+        FROM products p
+        WHERE p.image IS NOT NULL AND p.image != '' 
+        AND NOT EXISTS (
+            SELECT 1 FROM product_image_hashes ph 
+            WHERE ph.product_id = p.id AND ph.hash_type = 'phash'
+        )
+    ");
+    $checkStmt->execute();
+    $remainingTotal = $checkStmt->fetchColumn();
+    
+    output("Total remaining products: {$remainingTotal}");
+    
+    if ($remainingTotal > 0 && $batchCount === $batchSize) {
+        // More batches to process
+        $nextStartId = $lastProcessedId + 1;
+        $nextUrl = "?start_id={$nextStartId}";
+        
+        output("Preparing next batch (starting from ID: {$nextStartId})...");
+        
+        if (php_sapi_name() !== 'cli') {
+            echo "<br><strong>🔄 Auto-continuing to next batch in 2 seconds...</strong><br>";
+            echo "<a href='{$nextUrl}' style='background: #007cba; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Continue Next Batch (500 products)</a>";
+            echo "<script>setTimeout(function(){ window.location.href = '{$nextUrl}'; }, 2000);</script>";
+        }
+    } else {
+        // All done
+        if ($remainingTotal > 0) {
+            output("⚠️ No more products found from ID {$lastProcessedId}. Try restarting from ID 1.");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='?start_id=1' style='background: #ffc107; color: black; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Restart from ID 1</a>";
+            }
+        } else {
+            output("🎉 ALL HASH PROCESSING COMPLETED!");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='/tim-kiem-anh' style='background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Test Hash Search</a>";
+            }
+        }
     }
     
     // Step 5: Database statistics

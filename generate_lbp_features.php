@@ -36,6 +36,15 @@ function outputHeader($title) {
 if (php_sapi_name() !== 'cli') {
     echo "<!DOCTYPE html><html><head><title>Generate LBP Features</title></head><body>";
     echo "<h1>🔬 Generate LBP (Local Binary Patterns) Features</h1>";
+    echo "<div style='background: #e7f3ff; border: 1px solid #b3d9ff; color: #004085; padding: 15px; margin: 20px 0; border-radius: 5px;'>";
+    echo "<h3>⚙️ Configuration:</h3>";
+    echo "<ul>";
+    echo "<li><strong>Batch Size:</strong> 500 products per batch (fixed)</li>";
+    echo "<li><strong>Auto-Continue:</strong> Automatically loads next batch after 2 seconds</li>";
+    echo "<li><strong>Smart Processing:</strong> Only processes products missing LBP features</li>";
+    echo "<li><strong>Note:</strong> LBP processing is more intensive, may take longer</li>";
+    echo "</ul>";
+    echo "</div>";
     echo "<div style='font-family: monospace; background: #f5f5f5; padding: 20px; margin: 20px 0;'>";
 }
 
@@ -60,9 +69,17 @@ try {
         exit;
     }
     
-    // Step 2: Get products with existing features but missing LBP
-    output("Step 2: Fetching products needing LBP features...");
+    // Step 2: Setup batch processing
+    output("Step 2: Setting up batch processing...");
     
+    // Get batch parameters - Fixed batch size to 500
+    $batchSize = 500; // Cố định 500 sản phẩm mỗi lần
+    $startId = isset($_GET['start_id']) ? max(1, (int)$_GET['start_id']) : 1;
+    
+    output("Batch size: {$batchSize} (fixed)");
+    output("Starting from ID: {$startId}");
+    
+    // Get current batch of products needing LBP features
     $stmt = $pdo->prepare("
         SELECT p.id, p.title, p.slug, p.image,
                pf.id as feature_id,
@@ -70,39 +87,68 @@ try {
         FROM products p 
         JOIN product_features pf ON p.id = pf.product_id
         WHERE p.image IS NOT NULL AND p.image != '' 
+        AND p.id >= " . (int)$startId . "
         AND (pf.lbp_features IS NULL OR pf.lbp_features = '')
         ORDER BY p.id ASC
+        LIMIT " . (int)$batchSize . "
     ");
     $stmt->execute();
     $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
-    $totalProducts = count($products);
-    output("Found {$totalProducts} products needing LBP features");
+    $batchCount = count($products);
+    output("Found {$batchCount} products to process in this batch");
     
-    if ($totalProducts === 0) {
-        output("✅ All products already have LBP features generated!");
+    if ($batchCount === 0) {
+        output("✅ No more products to process from ID {$startId}!");
+        
+        // Check if there are any remaining products
+        $checkStmt = $pdo->prepare("
+            SELECT COUNT(*) as total
+            FROM products p 
+            JOIN product_features pf ON p.id = pf.product_id
+            WHERE p.image IS NOT NULL AND p.image != '' 
+            AND (pf.lbp_features IS NULL OR pf.lbp_features = '')
+        ");
+        $checkStmt->execute();
+        $totalRemaining = $checkStmt->fetchColumn();
+        
+        if ($totalRemaining > 0) {
+            output("Still {$totalRemaining} products remaining. Try restarting from ID 1.");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='?start_id=1' style='background: #ffc107; color: black; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Restart from ID 1</a>";
+            }
+        } else {
+            output("🎉 ALL LBP PROCESSING COMPLETED!");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='/tim-kiem-anh' style='background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Test LBP Search</a>";
+            }
+        }
+        
         if (php_sapi_name() !== 'cli') {
-            echo "</div><p><a href='/tim-kiem-anh'>Test LBP Search</a></p></body></html>";
+            echo "</div></body></html>";
         }
         exit;
     }
     
-    // Step 3: Process products
-    outputHeader("PROCESSING PRODUCTS FOR LBP FEATURES");
+    // Step 3: Process current batch
+    outputHeader("PROCESSING CURRENT BATCH FOR LBP FEATURES");
     
     $processed = 0;
     $skipped = 0;
     $errors = 0;
     $startTime = time();
+    $lastProcessedId = $startId;
     
     foreach ($products as $index => $product) {
         $productId = $product['id'];
         $imagePath = $product['image'];
-        $title = $product['title'];
+        $title = substr($product['title'], 0, 50);
+        $lastProcessedId = $productId;
         
-        // Progress indicator
-        $progress = round(($index + 1) / $totalProducts * 100, 1);
-        output("Processing [{$progress}%] Product ID: {$productId} - {$title}");
+        // Progress indicator with batch info
+        $batchProgress = round(($index + 1) / $batchCount * 100, 1);
+        $overallProgress = $startId + $index;
+        output("Processing [{$batchProgress}% batch] Product ID: {$productId} (#{$overallProgress}) - {$title}");
         
         // Check if image file exists
         $fullImagePath = $imagePath;
@@ -115,39 +161,55 @@ try {
             }
         }
         
-        // Generate LBP Features with improved algorithms
-        output("  🔍 Generating LBP features with improved algorithms (128x128 resolution)...");
-        $lbpFeatures = ImageHash::lbpFeatures($fullImagePath);
-        
-        if (!$lbpFeatures) {
-            output("  ❌ Failed to generate LBP features", true);
+        try {
+            // Double-check if LBP features already exist (safety check)
+            if (!empty($product['lbp_features'])) {
+                output("  ⏭️ LBP features already exist, skipping");
+                $skipped++;
+                continue;
+            }
+            
+            // Generate LBP Features with improved algorithms
+            output("  🔍 Generating LBP features with improved algorithms (128x128 resolution)...");
+            $lbpFeatures = ImageHash::lbpFeatures($fullImagePath);
+            
+            if (!$lbpFeatures) {
+                output("  ❌ Failed to generate LBP features", true);
+                $errors++;
+                continue;
+            }
+            
+            // Save LBP features to database
+            output("  💾 Saving LBP features to database...");
+            $stmt = $pdo->prepare("
+                UPDATE product_features 
+                SET lbp_features = ?, updated_at = NOW() 
+                WHERE product_id = ?
+            ");
+            
+            if ($stmt->execute([json_encode($lbpFeatures), $productId])) {
+                output("  ✅ LBP features generated and saved successfully");
+                $processed++;
+            } else {
+                output("  ❌ Failed to save LBP features to database", true);
+                $errors++;
+            }
+            
+        } catch (Exception $e) {
+            output("  ❌ Error processing product: " . $e->getMessage(), true);
             $errors++;
-            continue;
         }
         
-        // Save LBP features to database
-        output("  💾 Saving LBP features to database...");
-        $stmt = $pdo->prepare("
-            UPDATE product_features 
-            SET lbp_features = ?, updated_at = NOW() 
-            WHERE product_id = ?
-        ");
-        
-        if ($stmt->execute([json_encode($lbpFeatures), $productId])) {
-            output("  ✅ LBP features generated and saved successfully");
-            $processed++;
-        } else {
-            output("  ❌ Failed to save LBP features to database", true);
-            $errors++;
-        }
-        
-        // Memory cleanup
-        if (function_exists('gc_collect_cycles')) {
+        // Memory cleanup every 25 products
+        if (($index + 1) % 25 === 0) {
             gc_collect_cycles();
         }
         
-        // Small delay to prevent server overload
-        usleep(300000); // 0.3 second (LBP is more intensive)
+        // Force output flush
+        if (php_sapi_name() !== 'cli') {
+            flush();
+            ob_flush();
+        }
     }
     
     // Step 4: Verification
@@ -175,20 +237,61 @@ try {
         }
     }
     
-    // Step 5: Summary
-    outputHeader("PROCESSING SUMMARY");
+    // Step 4: Batch Summary and Continue
+    outputHeader("BATCH SUMMARY");
     
     $endTime = time();
     $duration = $endTime - $startTime;
     
-    output("Total products needing LBP: {$totalProducts}");
-    output("Successfully processed: {$processed}");
-    output("Errors: {$errors}");
-    output("Total processing time: {$duration} seconds");
+    output("Batch processed: {$processed}");
+    output("Batch skipped: {$skipped}");
+    output("Batch errors: {$errors}");
+    output("Batch duration: {$duration} seconds");
+    output("Last processed ID: {$lastProcessedId}");
     
     if ($processed > 0) {
         $avgTime = round($duration / $processed, 2);
         output("Average time per product: {$avgTime} seconds");
+    }
+    
+    // Check remaining count AFTER processing
+    $checkStmt = $pdo->prepare("
+        SELECT COUNT(*) as total
+        FROM products p 
+        JOIN product_features pf ON p.id = pf.product_id
+        WHERE p.image IS NOT NULL AND p.image != '' 
+        AND (pf.lbp_features IS NULL OR pf.lbp_features = '')
+    ");
+    $checkStmt->execute();
+    $remainingTotal = $checkStmt->fetchColumn();
+    
+    output("Total remaining products: {$remainingTotal}");
+    
+    if ($remainingTotal > 0 && $batchCount === $batchSize) {
+        // More batches to process
+        $nextStartId = $lastProcessedId + 1;
+        $nextUrl = "?start_id={$nextStartId}";
+        
+        output("Preparing next batch (starting from ID: {$nextStartId})...");
+        
+        if (php_sapi_name() !== 'cli') {
+            echo "<br><strong>🔄 Auto-continuing to next batch in 2 seconds...</strong><br>";
+            echo "<a href='{$nextUrl}' style='background: #007cba; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Continue Next Batch (500 products)</a>";
+            echo "<script>setTimeout(function(){ window.location.href = '{$nextUrl}'; }, 2000);</script>";
+        }
+    } else {
+        // All done
+        if ($remainingTotal > 0) {
+            output("⚠️ No more products found from ID {$lastProcessedId}. Try restarting from ID 1.");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='?start_id=1' style='background: #ffc107; color: black; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Restart from ID 1</a>";
+            }
+        } else {
+            output("🎉 ALL LBP PROCESSING COMPLETED!");
+            if (php_sapi_name() !== 'cli') {
+                echo "<br><a href='/tim-kiem-anh' style='background: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;'>Test LBP Search</a>";
+            }
+        }
     }
     
     // Step 6: Database statistics
