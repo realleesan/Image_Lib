@@ -15,7 +15,7 @@
 										V7- The Vesta- P. Phú Lương- TP. Hà Nội
 										
 									</span>
-									<i class="fa fa-mobile"> </i><span><a href="tel:0934493670">0934493670</a></span>
+									<i class="fa fa-mobile"> </i><span><a href="tel:0946525984">0946525984</a></span>
 									<i class="fa fa-envelope-o"> </i><span><a href="mailto:thuvientranh.com@gmail.com">thuvientranh.com@gmail.com</a></span>
 								</li>
 							</ul>
@@ -138,17 +138,17 @@
 </footer><!--end class tz-footer-->
 
 <!-- Contact Buttons -->
-<a class="btn-call-now btn-call-now-2 btn-call-now-3" href="https://zalo.me/0934493670">
+<a class="btn-call-now btn-call-now-2 btn-call-now-3" href="https://zalo.me/0946525984">
     <i class="fa"><img src="https://bizweb.dktcdn.net/100/478/795/themes/902634/assets/zaloicon.png?1735524264839" alt="hotline" /></i>
-    <span>0934493670</span>
+    <span>0946525984</span>
 </a>
 <a class="btn-call-now btn-call-now-2" href="https://m.me/thuvientranh.net" target="_blank">
     <i class="fa"><img src="https://bizweb.dktcdn.net/100/478/795/themes/902634/assets/mess-icon.png?1735524264839" alt="hotline" width="42"/></i>
     <span>Messenger</span>
 </a>
-<a class="btn-call-now" href="tel:0934493670">
+<a class="btn-call-now" href="tel:0946525984">
     <i class="fa"><img src="https://bizweb.dktcdn.net/100/478/795/themes/902634/assets/phoneico.svg?1735524264839" alt="hotline" /></i>
-    <span>0934493670</span>
+    <span>0946525984</span>
 </a>
 
 <!-- JavaScript for basic interactions -->

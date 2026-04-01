@@ -961,7 +961,7 @@ function getSEODataExtended($page_type, $data = null, $extra = null) {
         case 'contact':
             return [
                 'title' => 'Liên hệ - Tư vấn tranh tường, báo giá | Thư Viện Tranh',
-                'description' => 'Liên hệ Thư Viện Tranh để được tư vấn, báo giá tranh tường, decal dán tường. Hotline: 0934493670. Địa chỉ: V7- The Vesta- P. Phú Lương- TP. Hà Nội.',
+                'description' => 'Liên hệ Thư Viện Tranh để được tư vấn, báo giá tranh tường, decal dán tường. Hotline: 0946525984. Địa chỉ: V7- The Vesta- P. Phú Lương- TP. Hà Nội.',
                 'keywords' => 'liên hệ, tư vấn tranh tường, báo giá, hotline, địa chỉ',
                 'image' => $default['image'],
                 'url' => 'https://' . $_SERVER['HTTP_HOST'] . $base_url . '/lien-he'

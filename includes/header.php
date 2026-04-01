@@ -70,7 +70,7 @@ function getCurrentPage() {
         '/tai-khoan',
         '/dang-nhap',
         '/dang-ky',
-        'https://zalo.me/0934493670'
+        'https://zalo.me/0946525984'
     ];
     
     // Check if request URI matches any menu URL
